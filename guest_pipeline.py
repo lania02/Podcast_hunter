@@ -133,7 +133,8 @@ def run_live(guest_ids: list[str] | None, since_days: int, send: bool) -> None:
 
     from shared import db
     from zone_b.fetchers import dedup, youtube_discover, podcastindex_discover, rss_discover
-    from zone_b.fetchers import transcript_hosted, transcript_asr
+    from zone_b.fetchers import transcript_provider, transcript_asr
+    from zone_b.fetchers.transcript_hosted import TranscriptUnavailable
     from zone_b.analyzers import speaker_align, novelty
 
     conn = db.connect()
@@ -175,15 +176,16 @@ def run_live(guest_ids: list[str] | None, since_days: int, send: bool) -> None:
         ap_dict = {"appearance_id": ap.appearance_id, "show_name": ap.show_name,
                    "published_date": ap.published_date, "primary_source": ap.primary_source}
 
-        # 2) transcript — Supadata (hosted) for video; AssemblyAI for audio-only diarization
+        # 2) transcript — pluggable provider (Supadata or local IP) for video;
+        #    AssemblyAI for audio-only diarization. Switch via TRANSCRIPT_PROVIDER env var.
         segments, conf = [], 0.0
         yt = next((s for s in ap.sources if s.platform == "youtube"), None)
         if yt:
             try:
-                raw_segs = transcript_hosted.fetch(ap.primary_source)
+                raw_segs = transcript_provider.fetch(ap.primary_source)
                 segments = speaker_align.attribute_by_proximity(raw_segs, g)
                 conf = 0.6
-            except transcript_hosted.TranscriptUnavailable as e:
+            except TranscriptUnavailable as e:
                 print(f"[info] hosted transcript unavailable {ap.appearance_id}: {e}")
         if not segments:
             audio = next((s for s in ap.sources if s.platform in ("rss", "podcastindex")), ap.sources[0])
