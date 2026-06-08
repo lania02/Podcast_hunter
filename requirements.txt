@@ -22,3 +22,4 @@ python-dotenv>=1.0                 # local .env; on Replit, Secrets inject env v
 
 # --- Dev ---
 pytest>=8.0
+python-dotenv
