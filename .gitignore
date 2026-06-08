@@ -1,0 +1,16 @@
+# --- Security baseline (NP rule #3: keys never in git) ---
+.env
+
+# --- Local data: copyrighted transcripts, audio cache, SQLite DB ---
+*.db
+*.db-journal
+*.db-wal
+data/transcripts/
+data/audio_cache/
+
+# --- Python ---
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/

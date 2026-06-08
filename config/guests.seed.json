@@ -1,0 +1,95 @@
+{
+  "_comment": "Initial roster from 01_portfolio_companies.md Tier A (daily watch). priority 'A' = the 5 MVP guests for Week 1. Extend deliberately. yt_query_terms kept to <=2 per guest to stay inside the free 10k-units/day YouTube quota.",
+  "guests": [
+    {
+      "guest_id": "sam-altman",
+      "name": "Sam Altman",
+      "aliases": ["sama"],
+      "company": "OpenAI",
+      "role": "CEO",
+      "priority": "A",
+      "yt_query_terms": ["Sam Altman interview", "Sam Altman OpenAI"]
+    },
+    {
+      "guest_id": "dario-amodei",
+      "name": "Dario Amodei",
+      "aliases": [],
+      "company": "Anthropic",
+      "role": "CEO",
+      "priority": "A",
+      "yt_query_terms": ["Dario Amodei interview", "Dario Amodei Anthropic"]
+    },
+    {
+      "guest_id": "elon-musk",
+      "name": "Elon Musk",
+      "aliases": [],
+      "company": "xAI",
+      "role": "CEO",
+      "priority": "A",
+      "yt_query_terms": ["Elon Musk interview xAI", "Elon Musk SpaceX interview"]
+    },
+    {
+      "guest_id": "palmer-luckey",
+      "name": "Palmer Luckey",
+      "aliases": [],
+      "company": "Anduril",
+      "role": "Founder",
+      "priority": "A",
+      "yt_query_terms": ["Palmer Luckey interview", "Palmer Luckey Anduril"]
+    },
+    {
+      "guest_id": "andrew-feldman",
+      "name": "Andrew Feldman",
+      "aliases": [],
+      "company": "Cerebras",
+      "role": "CEO",
+      "priority": "A",
+      "yt_query_terms": ["Andrew Feldman Cerebras", "Andrew Feldman interview"]
+    },
+    {
+      "guest_id": "greg-brockman",
+      "name": "Greg Brockman",
+      "aliases": ["gdb"],
+      "company": "OpenAI",
+      "role": "President",
+      "priority": "B",
+      "yt_query_terms": ["Greg Brockman interview"]
+    },
+    {
+      "guest_id": "daniela-amodei",
+      "name": "Daniela Amodei",
+      "aliases": [],
+      "company": "Anthropic",
+      "role": "President",
+      "priority": "B",
+      "yt_query_terms": ["Daniela Amodei interview"]
+    },
+    {
+      "guest_id": "gwynne-shotwell",
+      "name": "Gwynne Shotwell",
+      "aliases": [],
+      "company": "SpaceX",
+      "role": "President & COO",
+      "priority": "B",
+      "yt_query_terms": ["Gwynne Shotwell interview"]
+    },
+    {
+      "guest_id": "brian-schimpf",
+      "name": "Brian Schimpf",
+      "aliases": [],
+      "company": "Anduril",
+      "role": "CEO",
+      "priority": "B",
+      "yt_query_terms": ["Brian Schimpf Anduril"]
+    },
+    {
+      "guest_id": "trae-stephens",
+      "name": "Trae Stephens",
+      "aliases": [],
+      "company": "Anduril",
+      "role": "Chairman",
+      "priority": "B",
+      "yt_query_terms": ["Trae Stephens interview"]
+    }
+  ]
+}

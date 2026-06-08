@@ -1,0 +1,29 @@
+{
+  "_comment": "Senior recipients + subscriptions. sectors uses the names in shared/sectors.py; empty sectors+companies = receive everything. min_strength filters by the strongest signal on a needle (weak<moderate<strong). Replace the example emails before going live.",
+  "recipients": [
+    {
+      "recipient_id": "snr-defense",
+      "name": "Defense Lead (example)",
+      "email": "defense-lead@example.com",
+      "sectors": ["Defense & Aerospace"],
+      "companies": [],
+      "min_strength": "moderate"
+    },
+    {
+      "recipient_id": "snr-compute",
+      "name": "AI Compute Lead (example)",
+      "email": "compute-lead@example.com",
+      "sectors": ["AI Compute & Infrastructure", "AI Foundation Models"],
+      "companies": [],
+      "min_strength": "moderate"
+    },
+    {
+      "recipient_id": "snr-partner",
+      "name": "Managing Partner (example)",
+      "email": "partner@example.com",
+      "sectors": [],
+      "companies": [],
+      "min_strength": "strong"
+    }
+  ]
+}

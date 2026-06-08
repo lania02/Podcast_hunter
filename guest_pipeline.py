@@ -1,0 +1,247 @@
+"""NP Guest Signal Intelligence — main pipeline.
+
+Stages: discover -> dedup -> transcript -> speaker-align -> prefilter ->
+        vector-dedup -> needle-extract -> sentiment -> per-senior filter ->
+        render -> email.
+
+Company deployment (all on Replit, no personal PC):
+  * transcripts come from Supadata (hosted) so YouTube's datacenter-IP block
+    never touches us; AssemblyAI is the diarization fallback for audio-only.
+  * each senior gets an email filtered to their subscription (sector/company +
+    minimum signal strength). SQLite lives on the Reserved VM's persistent disk.
+
+Two modes:
+  --dry-run   Run the funnel on data/fixtures/sample_transcript.json with the
+              no-LLM extractor and PRINT one brief PER seeded recipient
+              (shows the per-senior filtering). No keys needed.
+
+  (live)      Full path. Requires Replit Secrets (Supadata, AssemblyAI,
+              Anthropic, OpenAI, Resend).
+
+Examples:
+    python guest_pipeline.py --dry-run
+    python guest_pipeline.py --guest sam-altman --since 30
+    python guest_pipeline.py --since 7 --send       # filter + email all seniors
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+# the brief is emoji-rich; force UTF-8 stdout so it prints on Windows consoles
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+from shared.schemas import Recipient
+from zone_b.analyzers import needle_extract, prefilter, sentiment
+from zone_b.reporter import founder_brief
+
+ROOT = Path(__file__).resolve().parent
+
+
+def _today_str() -> str:
+    return datetime.now().strftime("%a, %d %B %Y")
+
+
+def _candidates_from(segments: list[dict]) -> list[dict]:
+    """prefilter the guest segments and carry attribution_confidence through."""
+    cands = prefilter.prefilter([{"start": s.get("start"), "text": s.get("text")} for s in segments])
+    conf_by_text = {s.get("text"): s.get("attribution_confidence", 0.0) for s in segments}
+    return [{
+        "start": c.start, "text": c.text, "signal_codes": c.signal_codes,
+        "has_figure": c.has_figure, "attribution_confidence": conf_by_text.get(c.text, 0.0),
+    } for c in cands]
+
+
+def _load_recipients_seed() -> list[Recipient]:
+    data = json.loads((ROOT / "config" / "recipients.seed.json").read_text(encoding="utf-8"))
+    return [Recipient(
+        recipient_id=r["recipient_id"], name=r["name"], email=r["email"],
+        sectors=r.get("sectors", []), companies=r.get("companies", []),
+        min_strength=r.get("min_strength", "moderate"),
+    ) for r in data["recipients"]]
+
+
+def _distribute(needles, recipients, *, coverage_window, guest_names, appearance_meta,
+                send: bool, conn=None, now_iso: str = ""):
+    """Render a per-senior brief and either print (dry/preview) or email it.
+    Seniors with no eligible needles this period are skipped (no empty emails)."""
+    date_str = _today_str()
+    sent = 0
+    for r in recipients:
+        mine = founder_brief.filter_for_recipient(needles, r)
+        if not founder_brief.eligible_needles(mine):
+            print(f"  · {r.name} <{r.email}>: no signals this period — skipped")
+            continue
+        brief = founder_brief.render(
+            mine, coverage_window=coverage_window, date_str=date_str,
+            guest_names=guest_names, appearance_meta=appearance_meta)
+        subject = f"NP Founder Signals — {date_str}"
+        if send:
+            from zone_b.reporter import email_push
+            msg_id = email_push.send(r.email, subject, brief)
+            print(f"  ✉  {r.name} <{r.email}>: sent ({msg_id})")
+            if conn is not None:
+                conn.execute(
+                    "INSERT INTO deliveries (recipient_id, sent_at, needle_count, channel) VALUES (?,?,?,'email')",
+                    (r.recipient_id, now_iso, len(founder_brief.eligible_needles(mine))))
+                conn.commit()
+            sent += 1
+        else:
+            print(f"\n===== EMAIL TO {r.name} <{r.email}>  [subject: {subject}] =====")
+            print(brief)
+    return sent
+
+
+# ---------------------------------------------------------------------------
+# Dry-run: one brief per seeded recipient (shows per-senior filtering)
+# ---------------------------------------------------------------------------
+def run_dry() -> None:
+    fixture = json.loads((ROOT / "data" / "fixtures" / "sample_transcript.json").read_text(encoding="utf-8"))
+    guest, appearance, segments = fixture["guest"], fixture["appearance"], fixture["guest_segments"]
+
+    cands = _candidates_from(segments)
+    conf = max((c["attribution_confidence"] for c in cands), default=0.0)
+    needles = needle_extract.extract_rulebased(guest, appearance, cands, attribution_confidence=conf)
+    for n in needles:
+        sentiment.score(n)
+
+    print(f"[dry-run] candidates={len(cands)} needles={len(needles)} "
+          f"(fixture: {guest['name']} / {guest['company']})\n")
+    _distribute(
+        needles, _load_recipients_seed(),
+        coverage_window="past 7 days (DRY-RUN fixture)",
+        guest_names={guest["guest_id"]: guest["name"]},
+        appearance_meta={appearance["appearance_id"]: {
+            "show_name": appearance["show_name"], "published_date": appearance["published_date"]}},
+        send=False,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Live path
+# ---------------------------------------------------------------------------
+def run_live(guest_ids: list[str] | None, since_days: int, send: bool) -> None:
+    import os  # noqa: F401  (kept for parity; Secrets injected as env vars)
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
+
+    from shared import db
+    from zone_b.fetchers import dedup, youtube_discover, podcastindex_discover, rss_discover
+    from zone_b.fetchers import transcript_hosted, transcript_asr
+    from zone_b.analyzers import speaker_align, novelty
+
+    conn = db.connect()
+    db.init_schema(conn)
+    vec_on = db.try_load_vec(conn)
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    guests = [dict(r) for r in conn.execute("SELECT * FROM guests WHERE active = 1").fetchall()]
+    if guest_ids:
+        guests = [g for g in guests if g["guest_id"] in guest_ids]
+    shows = [dict(r) for r in conn.execute("SELECT * FROM known_shows WHERE active = 1").fetchall()]
+
+    # 1) discover (three redundant sources)
+    raw: list = []
+    for g in guests:
+        for fn, name in ((youtube_discover.discover_for_guest, "youtube"),
+                         (podcastindex_discover.discover_for_guest, "podcastindex")):
+            try:
+                raw += fn(g, since_days=since_days)
+            except Exception as e:
+                print(f"[warn] {name} discover {g['guest_id']}: {e}")
+    for s in shows:
+        try:
+            raw += rss_discover.discover_from_show(s, guests, since_days=since_days)
+        except Exception as e:
+            print(f"[warn] rss discover {s['show_id']}: {e}")
+
+    appearances = dedup.dedup(raw)
+    print(f"[discover] raw={len(raw)} deduped appearances={len(appearances)}")
+
+    guest_by_id = {g["guest_id"]: g for g in guests}
+    all_needles, appearance_meta, minutes_today = [], {}, 0.0
+
+    for ap in appearances:
+        g = guest_by_id.get(ap.guest_id)
+        if not g:
+            continue
+        appearance_meta[ap.appearance_id] = {"show_name": ap.show_name, "published_date": ap.published_date}
+        ap_dict = {"appearance_id": ap.appearance_id, "show_name": ap.show_name,
+                   "published_date": ap.published_date, "primary_source": ap.primary_source}
+
+        # 2) transcript — Supadata (hosted) for video; AssemblyAI for audio-only diarization
+        segments, conf = [], 0.0
+        yt = next((s for s in ap.sources if s.platform == "youtube"), None)
+        if yt:
+            try:
+                raw_segs = transcript_hosted.fetch(ap.primary_source)
+                segments = speaker_align.attribute_by_proximity(raw_segs, g)
+                conf = 0.6
+            except transcript_hosted.TranscriptUnavailable as e:
+                print(f"[info] hosted transcript unavailable {ap.appearance_id}: {e}")
+        if not segments:
+            audio = next((s for s in ap.sources if s.platform in ("rss", "podcastindex")), ap.sources[0])
+            try:
+                res = transcript_asr.transcribe(audio.url, minutes_spent_today=minutes_today)
+                minutes_today += res["audio_minutes"]
+                label, conf = speaker_align.align(g, ap.title, "", res["segments"])
+                segments = speaker_align.guest_segments(res["segments"], label, conf)
+            except Exception as e:
+                print(f"[warn] asr {ap.appearance_id}: {e}")
+                continue
+
+        # 3) prefilter -> vector dedup -> needle extract
+        cands = _candidates_from(segments)
+        if not cands:
+            continue
+        novel = set(novelty.filter_novel(conn, g["guest_id"], [c["text"] for c in cands], vec_on=vec_on))
+        cands = [c for c in cands if c["text"] in novel]
+        if not cands:
+            continue
+
+        needles = needle_extract.extract(
+            g, ap_dict, [{"start": c["start"], "text": c["text"]} for c in cands],
+            recent_news_titles=[],  # Phase-2: np_intel deals_raw last-30-days titles
+            attribution_confidence=conf)
+        for n in needles:
+            sentiment.score(n)
+        all_needles += needles
+        novelty.remember(conn, g["guest_id"], [n.quote for n in needles],
+                         source="transcript", vec_on=vec_on, now_iso=now_iso)
+
+    # 4) per-senior filter -> email
+    recipients = [Recipient(
+        recipient_id=r["recipient_id"], name=r["name"], email=r["email"],
+        sectors=json.loads(r["sectors"] or "[]"), companies=json.loads(r["companies"] or "[]"),
+        min_strength=r["min_strength"],
+    ) for r in conn.execute("SELECT * FROM recipients WHERE active = 1").fetchall()]
+
+    print(f"\n[distribute] {len(all_needles)} needles -> {len(recipients)} recipients")
+    _distribute(all_needles, recipients, coverage_window=f"past {since_days} days",
+                guest_names={g["guest_id"]: g["name"] for g in guests},
+                appearance_meta=appearance_meta, send=send, conn=conn, now_iso=now_iso)
+    conn.close()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="NP Guest Signal Intelligence pipeline")
+    ap.add_argument("--dry-run", action="store_true", help="offline funnel demo, per-recipient previews")
+    ap.add_argument("--guest", action="append", help="limit to guest_id(s); repeatable")
+    ap.add_argument("--since", type=int, default=7, help="lookback window in days")
+    ap.add_argument("--send", action="store_true", help="actually email the seniors (else preview)")
+    args = ap.parse_args()
+
+    if args.dry_run:
+        run_dry()
+    else:
+        run_live(args.guest, args.since, args.send)
+
+
+if __name__ == "__main__":
+    main()

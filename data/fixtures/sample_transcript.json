@@ -1,0 +1,26 @@
+{
+  "_comment": "Synthetic transcript for `guest_pipeline.py --dry-run`. NOT real quotes — fabricated to exercise the funnel (one supply line, one demand line, plus boilerplate that should be filtered out).",
+  "guest": {
+    "guest_id": "palmer-luckey",
+    "name": "Palmer Luckey",
+    "role": "Founder",
+    "company": "Anduril"
+  },
+  "appearance": {
+    "appearance_id": "ap_fixture0001",
+    "show_name": "Sample Tech Podcast",
+    "title": "Palmer Luckey on defense tech",
+    "published_date": "2026-06-05",
+    "primary_source": "https://www.youtube.com/watch?v=FIXTURE"
+  },
+  "guest_segments": [
+    {"start": 12.0, "attribution_confidence": 0.95,
+     "text": "I think the future of autonomy is incredibly bright and we're just getting started."},
+    {"start": 305.0, "attribution_confidence": 0.95,
+     "text": "Honestly we're not in a rush to IPO, but a lot of our early employees have been here five years and we want to give people some liquidity."},
+    {"start": 540.0, "attribution_confidence": 0.95,
+     "text": "We just signed a major new defense contract worth several hundred million dollars with a government customer this quarter."},
+    {"start": 880.0, "attribution_confidence": 0.95,
+     "text": "Building hardware is hard, but our team is the best in the world at it."}
+  ]
+}
