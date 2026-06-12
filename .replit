@@ -8,3 +8,4 @@ expertMode = true
 [userenv]
 
 [userenv.shared]
+EMAIL_FROM = "NP Founder Signals <onboarding@resend.dev>"

@@ -39,7 +39,18 @@ def _load_denylist(path: str = _DENYLIST_PATH) -> list[str]:
 # Generic identity patterns that should never appear in an outbound transcript
 # payload (a transcript snippet has no business carrying an email or phone).
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-_PHONE = re.compile(r"(?<!\d)(?:\+?\d[\d\s().-]{7,}\d)(?!\d)")
+# Phone regex is intentionally specific: requires real phone formatting (dashes,
+# parentheses, or international + prefix) to avoid false-positives on the large
+# numbers / timestamps that naturally appear in podcast transcripts.
+_PHONE = re.compile(
+    r"(?<!\d)"
+    r"(?:"
+    r"\+\d{1,3}[\s\-]\(?\d{1,4}\)?[\s\-]\d{3,4}[\s\-]\d{3,4}"  # international: +1 415 555 0199
+    r"|"
+    r"\(?\d{3}\)?[\s\-.]\d{3}[\s\-.]\d{4}"  # US/CA: (415) 555-0199 or 415-555-0199
+    r")"
+    r"(?!\d)"
+)
 
 
 def assert_clean(payload: str, *, denylist: list[str] | None = None) -> None:
