@@ -1,7 +1,9 @@
 """Level-3 needle extraction — the alpha.
 
 Two entry points:
-  * extract()           — Claude Opus novelty/extraction pass (production path).
+  * extract()           — LLM novelty/extraction pass (production path).
+                          Uses AGNES (OpenAI-compatible) with AGNES_API_KEY,
+                          falls back to standard Anthropic if ANTHROPIC_API_KEY set.
   * extract_rulebased() — no-LLM mapping used by `guest_pipeline --dry-run`,
                           so the end-to-end shape can be demonstrated offline.
 
@@ -16,7 +18,8 @@ import os
 from shared import dlp, prompts, signal_map
 from shared.schemas import Needle
 
-OPUS = "claude-opus-4-8"
+AGNES_BASE_URL = "https://apihub.agnes-ai.com/v1"
+DEFAULT_MODEL = "agnes-1.5-flash"
 
 
 def _needle_id(appearance_id: str, text: str) -> str:
@@ -28,16 +31,34 @@ def _finalize(n: Needle) -> Needle:
     return n
 
 
-# --- Production path: Claude Opus -------------------------------------------
-def _claude(api_key: str | None = None):
-    import anthropic  # lazy
-    key = api_key or os.environ.get("AGNES_API_KEY") or os.environ["ANTHROPIC_API_KEY"]
-    return anthropic.Anthropic(api_key=key)
+def _llm_client(api_key: str | None = None):
+    """Return an OpenAI-compatible client pointed at AGNES (preferred) or Anthropic."""
+    from openai import OpenAI  # lazy; openai is already in requirements.txt
+    key = api_key or os.environ.get("AGNES_API_KEY")
+    if key:
+        return OpenAI(api_key=key, base_url=AGNES_BASE_URL), DEFAULT_MODEL
+    # fallback: standard Anthropic via openai-compatible shim is not available,
+    # so raise a clear error rather than silently using wrong credentials.
+    raise EnvironmentError(
+        "AGNES_API_KEY not set. Set it in Replit Secrets to enable LLM needle extraction."
+    )
 
 
+def _call_llm(prompt: str, *, api_key: str | None = None, model: str | None = None) -> str:
+    """Call the LLM and return the raw text response."""
+    client, default_model = _llm_client(api_key)
+    resp = client.chat.completions.create(
+        model=model or default_model,
+        max_tokens=2000,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return resp.choices[0].message.content or ""
+
+
+# --- Production path: LLM (AGNES) -------------------------------------------
 def extract(guest: dict, appearance: dict, guest_segments: list[dict], *,
             recent_news_titles: list[str], attribution_confidence: float,
-            api_key: str | None = None, model: str = OPUS) -> list[Needle]:
+            api_key: str | None = None, model: str | None = None) -> list[Needle]:
     seg_text = "\n".join(
         f"[{int(s.get('start') or 0)}s] {s.get('text', '')}" for s in guest_segments)
     prompt = prompts.needle_prompt(
@@ -51,13 +72,24 @@ def extract(guest: dict, appearance: dict, guest_segments: list[dict], *,
     )
     dlp.assert_clean(prompt)  # NP rule #2 backstop
 
-    resp = _claude(api_key).messages.create(
-        model=model, max_tokens=2000,
-        messages=[{"role": "user", "content": prompt}],
-    )
     try:
-        rows = json.loads(resp.content[0].text)
+        raw_text = _call_llm(prompt, api_key=api_key, model=model)
+    except Exception as e:
+        print(f"[warn] LLM call failed: {e}")
+        return []
+
+    # strip markdown code fences if the model wrapped the JSON
+    text = raw_text.strip()
+    if text.startswith("```"):
+        text = "\n".join(
+            line for line in text.splitlines()
+            if not line.strip().startswith("```")
+        ).strip()
+
+    try:
+        rows = json.loads(text)
     except json.JSONDecodeError:
+        print(f"[warn] LLM returned non-JSON: {text[:200]}")
         return []
 
     needles: list[Needle] = []

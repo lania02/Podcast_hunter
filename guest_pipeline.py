@@ -126,7 +126,7 @@ def run_dry() -> None:
 # ---------------------------------------------------------------------------
 # Live path
 # ---------------------------------------------------------------------------
-def run_live(guest_ids: list[str] | None, since_days: int, send: bool) -> None:
+def run_live(guest_ids: list[str] | None, since_days: int, send: bool, max_appearances: int = 0) -> None:
     import os  # noqa: F401  (kept for parity; Secrets injected as env vars)
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")
@@ -163,6 +163,8 @@ def run_live(guest_ids: list[str] | None, since_days: int, send: bool) -> None:
             print(f"[warn] rss discover {s['show_id']}: {e}")
 
     appearances = dedup.dedup(raw)
+    if max_appearances and max_appearances > 0:
+        appearances = appearances[:max_appearances]
     print(f"[discover] raw={len(raw)} deduped appearances={len(appearances)}")
 
     guest_by_id = {g["guest_id"]: g for g in guests}
@@ -237,12 +239,13 @@ def main() -> None:
     ap.add_argument("--guest", action="append", help="limit to guest_id(s); repeatable")
     ap.add_argument("--since", type=int, default=7, help="lookback window in days")
     ap.add_argument("--send", action="store_true", help="actually email the seniors (else preview)")
+    ap.add_argument("--max", type=int, default=0, help="limit to N appearances (0=all); useful for testing")
     args = ap.parse_args()
 
     if args.dry_run:
         run_dry()
     else:
-        run_live(args.guest, args.since, args.send)
+        run_live(args.guest, args.since, args.send, max_appearances=args.max)
 
 
 if __name__ == "__main__":

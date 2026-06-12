@@ -1,12 +1,14 @@
-"""Map diarized Speaker A/B/C to the rostered guest, via Claude Haiku.
+"""Map diarized Speaker A/B/C to the rostered guest, via LLM (AGNES).
 
 Diarization tells us speakers are different; it doesn't tell us WHICH one is the
-guest. We show Claude each speaker's opening lines + the show metadata and ask it
+guest. We show the LLM each speaker's opening lines + the show metadata and ask it
 to pick the guest. The returned confidence flows onto every needle and gates the
 brief (founder_brief.ATTRIBUTION_MIN). This is the main defense against the #1
 failure mode: publishing the host's words as the guest's.
 
 For caption-only transcripts (no diarization) use attribute_by_proximity().
+
+Uses AGNES (OpenAI-compatible) via AGNES_API_KEY.
 """
 from __future__ import annotations
 
@@ -15,20 +17,22 @@ import os
 
 from shared import dlp, prompts
 
-HAIKU = "claude-haiku-4-5-20251001"
+AGNES_BASE_URL = "https://apihub.agnes-ai.com/v1"
+DEFAULT_MODEL = "agnes-1.5-flash"
 
 
-def _claude(api_key: str | None = None):
-    import anthropic  # lazy
-    key = api_key or os.environ.get("AGNES_API_KEY") or os.environ["ANTHROPIC_API_KEY"]
-    return anthropic.Anthropic(api_key=key)
+def _llm_client(api_key: str | None = None):
+    from openai import OpenAI  # lazy
+    key = api_key or os.environ.get("AGNES_API_KEY")
+    if not key:
+        raise EnvironmentError("AGNES_API_KEY not set.")
+    return OpenAI(api_key=key, base_url=AGNES_BASE_URL)
 
 
 def align(guest: dict, show_title: str, show_description: str,
           segments: list[dict], *, api_key: str | None = None,
-          model: str = HAIKU) -> tuple[str | None, float]:
+          model: str = DEFAULT_MODEL) -> tuple[str | None, float]:
     """segments: diarized [{speaker, text, start}]. Returns (guest_label, confidence)."""
-    # gather up to 2 opening utterances per speaker
     samples: dict[str, list[str]] = {}
     for seg in segments:
         sp = seg.get("speaker")
@@ -48,12 +52,22 @@ def align(guest: dict, show_title: str, show_description: str,
     )
     dlp.assert_clean(prompt)  # NP rule #2 backstop
 
-    resp = _claude(api_key).messages.create(
+    client = _llm_client(api_key)
+    resp = client.chat.completions.create(
         model=model, max_tokens=300,
         messages=[{"role": "user", "content": prompt}],
     )
+    raw = (resp.choices[0].message.content or "").strip()
+
+    # strip markdown code fences if present
+    if raw.startswith("```"):
+        raw = "\n".join(
+            line for line in raw.splitlines()
+            if not line.strip().startswith("```")
+        ).strip()
+
     try:
-        data = json.loads(resp.content[0].text)
+        data = json.loads(raw)
         return data.get("guest_speaker_label"), float(data.get("confidence", 0.0))
     except (json.JSONDecodeError, KeyError, ValueError):
         return None, 0.0
