@@ -126,7 +126,7 @@ def run_dry() -> None:
 # ---------------------------------------------------------------------------
 # Live path
 # ---------------------------------------------------------------------------
-def run_live(guest_ids: list[str] | None, since_days: int, send: bool, max_appearances: int = 0) -> None:
+def run_live(guest_ids: list[str] | None, since_days: int, send: bool, *, max_appearances: int = 0, no_youtube: bool = False) -> None:
     import os  # noqa: F401  (kept for parity; Secrets injected as env vars)
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")
@@ -150,12 +150,15 @@ def run_live(guest_ids: list[str] | None, since_days: int, send: bool, max_appea
     # 1) discover (three redundant sources)
     raw: list = []
     for g in guests:
-        for fn, name in ((youtube_discover.discover_for_guest, "youtube"),
-                         (podcastindex_discover.discover_for_guest, "podcastindex")):
+        if not no_youtube:
             try:
-                raw += fn(g, since_days=since_days)
+                raw += youtube_discover.discover_for_guest(g, since_days=since_days)
             except Exception as e:
-                print(f"[warn] {name} discover {g['guest_id']}: {e}")
+                print(f"[warn] youtube discover {g['guest_id']}: {e}")
+        try:
+            raw += podcastindex_discover.discover_for_guest(g, since_days=since_days)
+        except Exception as e:
+            print(f"[warn] podcastindex discover {g['guest_id']}: {e}")
     for s in shows:
         try:
             raw += rss_discover.discover_from_show(s, guests, since_days=since_days)
@@ -240,12 +243,13 @@ def main() -> None:
     ap.add_argument("--since", type=int, default=7, help="lookback window in days")
     ap.add_argument("--send", action="store_true", help="actually email the seniors (else preview)")
     ap.add_argument("--max", type=int, default=0, help="limit to N appearances (0=all); useful for testing")
+    ap.add_argument("--no-youtube", action="store_true", help="skip YouTube discovery, use RSS + PodcastIndex only")
     args = ap.parse_args()
 
     if args.dry_run:
         run_dry()
     else:
-        run_live(args.guest, args.since, args.send, max_appearances=args.max)
+        run_live(args.guest, args.since, args.send, max_appearances=args.max, no_youtube=args.no_youtube)
 
 
 if __name__ == "__main__":

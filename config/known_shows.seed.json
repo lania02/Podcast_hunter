@@ -1,12 +1,12 @@
 {
   "_comment": "Shows NP founders frequently appear on. youtube_channel handles are stable; rss_url is left null where not verified to avoid shipping a wrong feed — fill these in from each show's official page before relying on the RSS path. MVP discovery can run on the YouTube channel + per-guest search alone.",
   "shows": [
-    {"show_id": "lex-fridman",   "name": "Lex Fridman Podcast",          "youtube_channel": "@lexfridman",        "rss_url": null},
-    {"show_id": "all-in",        "name": "All-In Podcast",               "youtube_channel": "@allin",             "rss_url": null},
-    {"show_id": "acquired",      "name": "Acquired",                     "youtube_channel": "@AcquiredFM",        "rss_url": null},
-    {"show_id": "20vc",          "name": "The Twenty Minute VC (20VC)",  "youtube_channel": "@20VC",              "rss_url": null},
-    {"show_id": "dwarkesh",      "name": "Dwarkesh Podcast",             "youtube_channel": "@DwarkeshPatel",     "rss_url": null},
-    {"show_id": "bg2",           "name": "BG2 Pod",                      "youtube_channel": "@BG2Pod",            "rss_url": null},
-    {"show_id": "no-priors",     "name": "No Priors",                    "youtube_channel": "@NoPriorsPodcast",   "rss_url": null}
+    {"show_id": "lex-fridman",   "name": "Lex Fridman Podcast",          "youtube_channel": "@lexfridman",        "rss_url": "https://lexfridman.com/feed"},
+    {"show_id": "all-in",        "name": "All-In Podcast",               "youtube_channel": "@allin",             "rss_url": "https://all-in.simplecast.com/feed"},
+    {"show_id": "acquired",      "name": "Acquired",                     "youtube_channel": "@AcquiredFM",        "rss_url": "https://acquired.fm/feed.xml"},
+    {"show_id": "20vc",          "name": "The Twenty Minute VC (20VC)",  "youtube_channel": "@20VC",              "rss_url": "https://twenty-min-vc.simplecast.com/feed"},
+    {"show_id": "dwarkesh",      "name": "Dwarkesh Podcast",             "youtube_channel": "@DwarkeshPatel",     "rss_url": "https://dwarkesh.com/feed"},
+    {"show_id": "bg2",           "name": "BG2 Pod",                      "youtube_channel": "@BG2Pod",            "rss_url": "https://bg2.simplecast.com/feed"},
+    {"show_id": "no-priors",     "name": "No Priors",                    "youtube_channel": "@NoPriorsPodcast",   "rss_url": "https://nopriors.simplecast.com/feed"}
   ]
 }
