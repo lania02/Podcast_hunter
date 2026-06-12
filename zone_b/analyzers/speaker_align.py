@@ -20,7 +20,8 @@ HAIKU = "claude-haiku-4-5-20251001"
 
 def _claude(api_key: str | None = None):
     import anthropic  # lazy
-    return anthropic.Anthropic(api_key=api_key or os.environ["ANTHROPIC_API_KEY"])
+    key = api_key or os.environ.get("AGNES_API_KEY") or os.environ["ANTHROPIC_API_KEY"]
+    return anthropic.Anthropic(api_key=key)
 
 
 def align(guest: dict, show_title: str, show_description: str,
