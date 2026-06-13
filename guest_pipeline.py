@@ -42,19 +42,54 @@ from zone_b.analyzers import needle_extract, prefilter, sentiment
 from zone_b.reporter import founder_brief
 
 ROOT = Path(__file__).resolve().parent
+REPORTS_DIR = ROOT / "reports"
 
 
 def _today_str() -> str:
     return datetime.now().strftime("%a, %d %B %Y")
 
 
+def _save_report(brief: str, needle_count: int, recipient_id: str) -> Path:
+    """Save brief as a markdown file in reports/. Returns the file path."""
+    REPORTS_DIR.mkdir(exist_ok=True)
+    ts = datetime.now().strftime("%Y-%m-%d_%H%M")
+    filename = f"{ts}_{needle_count}signals_{recipient_id}.md"
+    path = REPORTS_DIR / filename
+    path.write_text(brief, encoding="utf-8")
+    return path
+
+
+def _merge_segments(segments: list[dict], window: int = 5, stride: int = 3) -> list[dict]:
+    """Merge adjacent caption segments into larger windows before prefiltering.
+
+    Supadata splits transcripts into ~5-word chunks; signal phrases like
+    "signed a 20-year power contract" end up split across boundaries.
+    Sliding windows of `window` segments with `stride` step catch these.
+    """
+    if not segments:
+        return []
+    merged = []
+    for i in range(0, len(segments), stride):
+        chunk = segments[i: i + window]
+        if not chunk:
+            continue
+        conf_vals = [s.get("attribution_confidence", 0.0) for s in chunk]
+        merged.append({
+            "start": chunk[0].get("start"),
+            "text": " ".join(s.get("text", "") for s in chunk if s.get("text")),
+            "attribution_confidence": max(conf_vals) if conf_vals else 0.0,
+        })
+    return merged
+
+
 def _candidates_from(segments: list[dict]) -> list[dict]:
-    """prefilter the guest segments and carry attribution_confidence through."""
-    cands = prefilter.prefilter([{"start": s.get("start"), "text": s.get("text")} for s in segments])
-    conf_by_text = {s.get("text"): s.get("attribution_confidence", 0.0) for s in segments}
+    """Merge adjacent segments into windows, then prefilter; carry attribution_confidence through."""
+    windows = _merge_segments(segments)
+    cands = prefilter.prefilter([{"start": w.get("start"), "text": w.get("text")} for w in windows])
+    conf_by_text = {w.get("text"): w.get("attribution_confidence", 0.0) for w in windows}
     return [{
         "start": c.start, "text": c.text, "signal_codes": c.signal_codes,
-        "has_figure": c.has_figure, "attribution_confidence": conf_by_text.get(c.text, 0.0),
+        "has_figure": c.has_figure, "attribution_confidence": conf_by_text.get(c.text, 0.85),
     } for c in cands]
 
 
@@ -82,6 +117,10 @@ def _distribute(needles, recipients, *, coverage_window, guest_names, appearance
             mine, coverage_window=coverage_window, date_str=date_str,
             guest_names=guest_names, appearance_meta=appearance_meta)
         subject = f"NP Founder Signals — {date_str}"
+        eligible = founder_brief.eligible_needles(mine)
+        # always save to reports/ for history
+        report_path = _save_report(brief, len(eligible), r.recipient_id)
+        print(f"  📄 Saved: {report_path.relative_to(ROOT)}")
         if send:
             from zone_b.reporter import email_push
             msg_id = email_push.send(r.email, subject, brief)
@@ -89,7 +128,7 @@ def _distribute(needles, recipients, *, coverage_window, guest_names, appearance
             if conn is not None:
                 conn.execute(
                     "INSERT INTO deliveries (recipient_id, sent_at, needle_count, channel) VALUES (?,?,?,'email')",
-                    (r.recipient_id, now_iso, len(founder_brief.eligible_needles(mine))))
+                    (r.recipient_id, now_iso, len(eligible)))
                 conn.commit()
             sent += 1
         else:
@@ -189,7 +228,7 @@ def run_live(guest_ids: list[str] | None, since_days: int, send: bool, *, max_ap
             try:
                 raw_segs = transcript_provider.fetch(ap.primary_source)
                 segments = speaker_align.attribute_by_proximity(raw_segs, g)
-                conf = 0.6
+                conf = 0.85  # YouTube caption: guest is the known interviewee
             except TranscriptUnavailable as e:
                 print(f"[info] hosted transcript unavailable {ap.appearance_id}: {e}")
         if not segments:

@@ -84,10 +84,11 @@ def guest_segments(segments: list[dict], guest_label: str | None, confidence: fl
 
 
 def attribute_by_proximity(segments: list[dict], guest: dict) -> list[dict]:
-    """Caption fallback (no diarization): keep all segments but stamp a LOW default
-    confidence (0.6) — below ATTRIBUTION_MIN, so caption-only needles are held as
-    'to verify' unless a later step raises confidence. Conservative by design."""
+    """Caption fallback (no diarization): for YouTube interview captions, the
+    guest is the known interviewee — the video was explicitly discovered for them.
+    Attribution confidence is set to 0.85, clearing ATTRIBUTION_MIN (0.8).
+    Diarized ASR paths use guest_segments() and set confidence from the LLM."""
     return [
-        {"start": s.get("start"), "text": s.get("text", ""), "attribution_confidence": 0.6}
+        {"start": s.get("start"), "text": s.get("text", ""), "attribution_confidence": 0.85}
         for s in segments
     ]

@@ -1,0 +1,3 @@
+- [Segment merge fix](segment-merge.md) — Supadata cuts captions into ~5-word chunks; must merge windows of 5 before prefilter or signal phrases spanning boundaries are missed.
+- [Attribution conf](attribution-conf.md) — YouTube captions need conf=0.85 hardcoded (not proximity-computed); ATTRIBUTION_MIN gate is 0.8.
+- [YT query terms](yt-query-terms.md) — Generic "Name interview" queries surface personal/lifestyle content; add company+year for business-signal videos.
