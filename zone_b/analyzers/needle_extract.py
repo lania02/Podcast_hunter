@@ -40,7 +40,7 @@ def _llm_client(api_key: str | None = None):
     # fallback: standard Anthropic via openai-compatible shim is not available,
     # so raise a clear error rather than silently using wrong credentials.
     raise EnvironmentError(
-        "AGNES_API_KEY not set. Set it in Replit Secrets to enable LLM needle extraction."
+        "AGNES_API_KEY not set. Set it in .env to enable LLM needle extraction."
     )
 
 

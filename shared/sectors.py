@@ -42,6 +42,7 @@ COMPANY_SECTOR: dict[str, str] = {
     "1X": "Robotics & Embodied AI",
     "Neolix": "Robotics & Embodied AI",
     "Genki Robotics": "Robotics & Embodied AI",
+    "Figure": "Robotics & Embodied AI",
     # Neuro-tech
     "Paradromics": "Neuro-tech",
     "Synchron": "Neuro-tech",

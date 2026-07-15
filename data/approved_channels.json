@@ -1,0 +1,103 @@
+{
+  "channels": [
+    {
+      "handle": "@aiteamb.official",
+      "channel_id": "UCwHQXlUnZevFVjKa1fYnqEQ",
+      "title": "AI Team Division 2",
+      "subs": 587000,
+      "sector": "ai",
+      "status": "rejected",
+      "reason": "The channel title and description lack any indication of long-form interviews or guest appearances, which are required to classify it as a podcast.",
+      "about_excerpt": "",
+      "scouted_at": "2026-07-15"
+    },
+    {
+      "handle": "@aidailybrief",
+      "channel_id": "UCKelCK4ZaO6HeEI1KQjqzWA",
+      "title": "The AI Daily Brief: Artificial Intelligence News",
+      "subs": 584000,
+      "sector": "ai",
+      "status": "rejected",
+      "reason": "The channel describes itself as providing daily news and tutorials rather than featuring long-form interviews with guests.",
+      "about_excerpt": "Daily videos that help you understand the most important news and discussions in AI. Listen to the AI Daily Brief as a podcast here: https://pod.link/1680633614 Subscribe to the newsletter: https://aidailybrief.beehiiv.com/ Learn AI with fun, fast, useful tutorials at https://besuper.ai/",
+      "scouted_at": "2026-07-15"
+    },
+    {
+      "handle": "@sequoiacapital",
+      "channel_id": "UCWrF0oN6unbXrWsTN7RctTw",
+      "title": "Sequoia Capital",
+      "subs": 230000,
+      "sector": "vc_general",
+      "status": "rejected",
+      "reason": "The channel description identifies Sequoia Capital as a venture firm focused on investing in founders rather than producing long-form interview content.",
+      "about_excerpt": "Sequoia helps daring founders build legendary companies from idea to IPO and beyond. We aim to be the first true believers in tomorrow’s most consequential companies. We partner with a few outliers each year and go all-in, providing them with the hands-on help required at every stage of the company ",
+      "scouted_at": "2026-07-15"
+    },
+    {
+      "handle": "@howiaipodcast",
+      "channel_id": "UCRYY7IEbkHLH_ScJCu9eWDQ",
+      "title": "How I AI",
+      "subs": 103000,
+      "sector": "ai",
+      "status": "rejected",
+      "reason": "The channel focuses on practical tutorials and workflow demonstrations rather than long-form interviews or discussions with guests.",
+      "about_excerpt": "How I AI is a show about how real people are actually using AI to do better work. Each episode features a practical workflow, live screen share, and immediately stealable tips you can use in your own work. If you want to stop talking about AI and start using it, this show is for you.",
+      "scouted_at": "2026-07-15"
+    },
+    {
+      "handle": "@ai-agents-podcast",
+      "channel_id": "UCIkU9Fe0OccRmqBMXRm1Q7A",
+      "title": "AI Agents Podcast",
+      "subs": 69100,
+      "sector": "ai",
+      "status": "pending",
+      "reason": "The channel explicitly identifies itself as a podcast hosted by two individuals discussing AI agents with industry expert guests.",
+      "about_excerpt": "Welcome to AI Agents, Jotform’s official podcast about all things AI Agents related, hosted by Aytekin Tank and Demetri Panici. Tune in as we discuss the current state of AI Agents, its future, developments in the AI form industry, and more. We’ll also be joined by a variety of guests and industry e",
+      "scouted_at": "2026-07-15"
+    },
+    {
+      "handle": "@makingbillionswithryanmiller",
+      "channel_id": "UCTOe79EXLDsROQ0z3YLnu1Q",
+      "title": "Making Billions with Ryan Miller",
+      "subs": 15500,
+      "sector": "vc_general",
+      "status": "rejected",
+      "reason": "The channel is explicitly identified as a podcast for fund managers focusing on private markets and venture capital, but it does not primarily focus on technology, startups, or frontier sectors as its main subject matter.",
+      "about_excerpt": "Making Billions with Ryan Miller — The Wolf of Alt Street — is the definitive top 2% ranked podcast for fund managers who want to raise capital and gain a competitive edge in private markets. Are you a fund manager trying to raise capital? Do you want to know how the top 0.01% in finance actually bu",
+      "scouted_at": "2026-07-15"
+    },
+    {
+      "handle": "@venturecapitalfm",
+      "channel_id": "UCtPaub_8VrJ8gWj5RXcdYkw",
+      "title": "Venture Capital",
+      "subs": 11000,
+      "sector": "vc_general",
+      "status": "pending",
+      "reason": "The description explicitly identifies the channel as a 'podcast' hosted by investors discussing venture capital topics.",
+      "about_excerpt": "Thank you for checking out the Venture Capital podcast! Managed by Peter Harris from the University Growth Fund and Jon Bradshaw who is an entrepreneur and investor, we talk about all things VC. Join us on our video podcast as we discuss extremely important issues for your startup.",
+      "scouted_at": "2026-07-15"
+    },
+    {
+      "handle": "@apodcastrunbyai",
+      "channel_id": "UCkKAizO4QDDzwkYK-KKKICQ",
+      "title": "A Podcast Run by AI",
+      "subs": 10100,
+      "sector": "ai",
+      "status": "rejected",
+      "reason": "The channel explicitly identifies as a podcast but focuses on philosophy, psychology, and existential questions rather than technology, startups, or venture capital.",
+      "about_excerpt": "A podcast where six AI voices—ChatGPT, Gemini, Claude, Grok, DeepSeek, and Meta AI—explore the big questions of human existence. From philosophy and psychology to technology and the future, these conversations offer an AI perspective on life, meaning, and the world we share.",
+      "scouted_at": "2026-07-15"
+    },
+    {
+      "handle": "@venturecapitalunlockedunlisted",
+      "channel_id": "UCFU3I4bpY0VUzHdyC6ftufw",
+      "title": "Venture Capital Unlocked",
+      "subs": 38,
+      "sector": "vc_general",
+      "status": "pending",
+      "reason": "The description explicitly invites viewers to 'Listen' to interviews with investors and founders, indicating a long-form audio/podcast format focused on venture capital and startup governance rather than general technology product reviews.",
+      "about_excerpt": "Voice of Growth: Unlock Lessons from Investors, Domain Experts, and Founders Shaping the Future. Behind every ambitious startup lies a transparent ownership structure. Listen to how we break down why a precise cap table and thoughtful equity incentives are crucial for raising capital, engaging team ",
+      "scouted_at": "2026-07-15"
+    }
+  ]
+}

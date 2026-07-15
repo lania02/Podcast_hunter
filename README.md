@@ -11,11 +11,22 @@ news monitoring tells you what already happened; a founder saying *"we're not in
 a rush to IPO, but our early employees want liquidity"* on a podcast can surface
 a supply signal **30–90 days earlier**.
 
-> **Deployment shape (approved):** company service, **all hosted on Replit**, no
-> personal-PC dependency. Roster = portfolio founders/execs. Needles = sourcing
-> signals only. Output = **per-senior email** (Resend). Transcripts via
-> **Supadata** (hosted, dodges YouTube's cloud-IP block). Database = SQLite on
-> the Reserved VM's persistent disk. Incremental cost ≈ **USD 45–65/mo**.
+> **Deployment shape (current): local deployment** on this Windows machine —
+> the earlier Replit-hosted shape is retired (`.replit` / `replit.nix` are
+> legacy and unused). Roster = portfolio founders/execs. Needles = sourcing
+> signals only. Transcripts fetched **directly in-process**
+> (youtube-transcript-api, free — a residential IP is not blocked by YouTube),
+> with **Supadata** kept only as a paid fallback. Database = local SQLite
+> (`data/guest_intel.db`). Scheduling = run manually or via Windows Task
+> Scheduler.
+>
+> Shipped 2026-07: ① channel-first discovery — curated whitelist + `channel_scout`
+> ("about"-based vetting into `data/approved_channels.json`), episode polling via
+> free channel RSS (≈0 quota); ② timestamped deep-links in every insight;
+> ③ HN + Reddit community brief (`daily_brief.py`), independent of podcast
+> search; ④ Telegram bot distribution (`--telegram`; email kept as fallback);
+> ⑤ optional local video clip archiving (`--clips`).
+> Possible next: Slack webhook channel for colleagues.
 
 ---
 
@@ -23,7 +34,7 @@ a supply signal **30–90 days earlier**.
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env          # local; on Replit use Secrets instead
+cp .env.example .env          # fill in your keys
 
 # 1) offline smoke test — no keys. Prints ONE preview email per seeded senior,
 #    so you can see the per-senior filtering.
@@ -32,26 +43,48 @@ python guest_pipeline.py --dry-run
 # 2) initialise the DB + load seed roster / shows / recipients
 python -m data.init_db
 
-# 3) live run (needs Secrets); preview emails without sending:
+# 3) live run (needs .env keys); preview emails without sending:
 python guest_pipeline.py --guest sam-altman --since 30
-# actually email the seniors:
-python guest_pipeline.py --since 7 --send
+# actually email the seniors; archive video clips around each needle:
+python guest_pipeline.py --since 7 --send --clips
+
+# 4) HN + Reddit community brief (independent of the podcast pipeline)
+python daily_brief.py                # last 24h
+python daily_brief.py --since 7 --telegram   # weekly digest -> Telegram
+
+# Telegram setup (one-time): create a bot with @BotFather, put the token in
+# .env (TELEGRAM_BOT_TOKEN), message the bot once, then:
+python tools/telegram_get_chat_id.py         # -> TELEGRAM_CHAT_ID for .env
+python -m zone_b.reporter.telegram_push "smoke test"
+
+# 5) scout new podcast channels by their YouTube "about" (100 quota/query)
+python -m zone_b.fetchers.channel_scout -q "AI podcast interviews"
+#    -> review data/approved_channels.json, flip status to "approved"
 
 # tests (all offline)
-python -m pytest -q          # 24 tests
+python -m pytest -q          # 50 tests
 ```
+
+### YouTube quota budget
+Weekly episode polling reads each approved channel's **RSS feed (0 quota)** and
+spends ~1 unit per 50 matched videos on the duration check — effectively free
+against the 10,000/day quota. Only `channel_scout` uses `search.list`
+(100 units/query), so scouting is an explicit, budgeted action.
 
 ---
 
 ## Pipeline
 
 ```
-discover ─┬─ YouTube Data API (per-guest search)        core
+discover ─┬─ approved channels via channel RSS (≈0 quota)   core
+          │    whitelist = youtube_channels.py seed + channel_scout
+          │    ("about"-vetted, human-reviewed approved_channels.json)
           ├─ Podcast Index API (audio side, free)
           └─ known-show RSS (config/known_shows.seed.json)
    │  dedup across platforms -> one `appearance`
    ▼
-transcript ─ Supadata (hosted) for video/YouTube         ◄ preferred, no cloud-IP block
+transcript ─ direct captions (youtube-transcript-api, local IP)  ◄ preferred, free
+            ├ Supadata (hosted) fallback
             └ AssemblyAI ASR + diarization (audio-only, when host/guest must be split)
    │
 speaker-align ─ Claude Haiku: which Speaker is the guest? -> confidence
@@ -63,29 +96,28 @@ needle funnel ─ L1 keyword prefilter (free, cuts ~80%)
 sentiment ─ per-senior filter (sector/company + min strength) ─ render ─ 📧 Resend
 ```
 
-### Why Supadata (and not a residential proxy)
-YouTube blocks caption scraping from **all cloud datacenter IPs** by ASN — and
-Replit runs on Google Cloud, so scraping from Replit fails outright. Supadata
-fetches from its own IP pool, so from Replit we just make one HTTPS call and get
-text back. This removed the old "run captions on your PC" step entirely — **no
-personal-PC dependency, no proxy to manage.** Trade-off: hosted transcript APIs
-don't do speaker diarization, so audio-only multi-speaker talks still go through
-AssemblyAI (which labels speakers) and Claude Haiku decides which one is the guest.
+### Transcript strategy (local deployment)
+YouTube blocks caption scraping from **cloud datacenter IPs** by ASN — that was
+the whole reason the Replit era needed Supadata. Running locally on a
+residential IP, `youtube-transcript-api` fetches captions **directly and for
+free** (`TRANSCRIPT_PROVIDER=direct,supadata` keeps Supadata as fallback).
+Trade-off: captions have no speaker diarization, so audio-only multi-speaker
+talks still go through AssemblyAI (which labels speakers) and an LLM pass
+decides which speaker is the guest.
 
 ---
 
-## Hosting (all on Replit)
+## Hosting (local machine)
 
-| Replit / service | Role | ~$/mo |
+| Service | Role | ~$/mo |
 |---|---|---|
-| **Reserved VM** | one always-on process: APScheduler daily run + SQLite on persistent disk + sends email | ~20 |
-| **Supadata** | hosted YouTube transcript (dodges cloud-IP block) | free→~9 |
+| **This PC** | pipeline runs on demand / Task Scheduler; SQLite + reports on disk | 0 |
+| **YouTube Data API** | discovery (10k units/day free) | 0 |
+| **youtube-transcript-api** | direct caption fetch (residential IP) | 0 |
+| **Supadata** | transcript fallback only | free→~9 |
 | **AssemblyAI** | ASR + diarization fallback (audio-only) | ~5 |
-| **Anthropic / OpenAI** | Claude analysis + embeddings (**company account**) | 15–30 |
-| **Resend** | per-senior email delivery | free (3k/mo) |
-| Replit **Secrets** | all API keys (no `.env` in prod) | — |
-
-No personal PC, no residential proxy, no Postgres, no web server, no Telegram.
+| **AGNES / LLM** | needle extraction + speaker alignment | usage-based |
+| **Resend** | email delivery (to be replaced by Telegram/Slack) | free (3k/mo) |
 
 ---
 
@@ -93,22 +125,24 @@ No personal PC, no residential proxy, no Postgres, no web server, no Telegram.
 
 ```
 guest_intel/
-├── guest_pipeline.py          # orchestrator (--dry-run | live; --send to email)
-├── config/                    # guests / known_shows / recipients seed JSON
+├── guest_pipeline.py          # podcast orchestrator (--dry-run | live; --send; --clips)
+├── daily_brief.py             # HN + Reddit community brief (independent pipeline)
+├── config/                    # guests / known_shows / recipients / communities seed JSON
 ├── shared/
 │   ├── signal_map.py          # ★ supply/demand enums + Tier-1 classify() (from 03_tier1)
 │   ├── sectors.py             # company -> sector map (for per-senior sector subscriptions)
 │   ├── schemas.py             # SQLite DDL + Needle / Recipient dataclasses
-│   ├── prompts.py             # Claude prompts (needle extraction, speaker align)
+│   ├── prompts.py             # LLM prompts (needles, speaker align, channel scout, community)
 │   ├── dlp.py                 # outbound payload gate
 │   └── db.py                  # connection + schema + optional sqlite-vec
 ├── zone_b/
-│   ├── fetchers/              # youtube/podcastindex/rss discover, dedup,
-│   │                          #   transcript_hosted (Supadata), transcript_asr (AssemblyAI)
+│   ├── fetchers/              # youtube_channels (whitelist) + channel_scout ("about" vetting),
+│   │                          #   youtube/podcastindex/rss discover, dedup, hn/reddit fetch,
+│   │                          #   transcript_direct/hosted/local/asr, clip_fetch (yt-dlp)
 │   ├── analyzers/             # prefilter, novelty, needle_extract, speaker_align, sentiment
-│   └── reporter/              # founder_brief (+ per-senior filter), email_push (Resend)
-├── data/                      # guest_intel.db, transcripts/ (<=30d), fixtures/
-└── tests/                     # signal_map, dlp, dedup, attribution, recipients (24 tests)
+│   └── reporter/              # founder_brief, community_brief, email_push (Resend)
+├── data/                      # guest_intel.db, transcripts/, clips/, approved_channels.json
+└── tests/                     # 50 offline tests
 ```
 
 `★ signal_map.py` is the alpha: the only thing that decides whether a spoken line
@@ -144,11 +178,14 @@ AI-Compute Lead.
 
 - **Done & verified:** structure, DB + seeds (guests/shows/recipients), signal
   map, needle funnel (L1+rule-based), cross-platform dedup, per-senior filter +
-  email renderer, Supadata + Resend modules, `--dry-run` per-senior previews,
-  **24 offline tests passing**.
-- **To go live:** put keys in Replit Secrets, `pip install -r requirements.txt`,
-  fill real senior emails in `config/recipients.seed.json`, verify a Resend
-  sender domain, deploy as a Replit Reserved VM, point APScheduler at the daily run.
+  email renderer, direct/Supadata/local transcript chain, `--dry-run` previews,
+  curated + scouted channel whitelist (RSS polling, ≈0 quota), timestamped
+  deep-links, HN+Reddit community brief, `--clips` video archiving,
+  **50 offline tests passing**.
+- **To go live (local):** fill keys in `.env`, `pip install -r requirements.txt`,
+  fill real senior emails in `config/recipients.seed.json`, then run
+  `python guest_pipeline.py --since 7` manually or via Windows Task Scheduler
+  for the daily run.
 - **Next (Week 3–4):** live AssemblyAI ASR + Haiku speaker alignment, wire
   sqlite-vec dedup live, novelty-prompt tuning, **combination detection** (supply
   needle + demand needle on the same company within 30d → auto-upgrade to Tier-1;

@@ -1,0 +1,8 @@
+{
+  "_comment": "HN + Reddit community brief config. watch_keywords supplement the roster company/name watchlist derived from guests.seed.json.",
+  "subreddits": ["MachineLearning", "LocalLLaMA", "hardware", "startups", "artificial"],
+  "hn_min_points": {"daily": 50, "weekly": 120},
+  "reddit_post_limit": 25,
+  "max_brief_items": 15,
+  "watch_keywords": ["secondaries", "tender offer", "IPO", "down round", "data center", "GPU shortage"]
+}

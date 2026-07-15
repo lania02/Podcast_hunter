@@ -18,6 +18,16 @@ DISCLAIMER = (
 )
 
 
+def source_link(url: str | None, timestamp_sec: int | None) -> str | None:
+    """YouTube links get a t=<sec>s deep-link so the quoted moment is one click away."""
+    if not url or timestamp_sec is None:
+        return url
+    if "youtube.com" not in url and "youtu.be" not in url:
+        return url
+    sep = "&" if "?" in url else "?"
+    return f"{url}{sep}t={int(timestamp_sec)}s"
+
+
 def sentiment_emoji(score: int) -> str:
     if score >= 80:
         return "🔥"
@@ -141,7 +151,7 @@ def render(needles: list[Needle], *, coverage_window: str, date_str: str,
         emoji = sentiment_emoji(n.composite_score)
         lines += [
             header + tier_tag,
-            f'"{n.quote}" 📎 [{show or "Source"}]({n.source_url})',
+            f'"{n.quote}" 📎 [{show or "Source"}]({source_link(n.source_url, n.timestamp_sec)})',
             f"→ Why it matters to NP: {n.why_it_matters}",
             f"Signal: {_signal_label(n)}",
             (f"Sentiment: {emoji} {n.composite_score}   "

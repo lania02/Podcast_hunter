@@ -1,5 +1,5 @@
 # NP Guest Signal Intelligence — dependencies
-# Pin major versions; bump deliberately. Deployed on Replit (Reserved VM).
+# Pin major versions; bump deliberately. Deployed locally (Windows).
 
 # --- Discovery ---
 google-api-python-client>=2.0      # YouTube Data API v3 (appearance discovery)
@@ -7,8 +7,9 @@ feedparser>=6.0                    # known-show RSS direct subscription
 requests>=2.31                     # Supadata + Podcast Index + Resend + generic HTTP
 
 # --- Transcript ---
-# captions/transcripts come from Supadata over plain HTTPS (requests) — hosted,
-# so YouTube's datacenter-IP block never touches Replit. No local scraping lib.
+youtube-transcript-api>=0.6        # direct caption fetch (free; local residential IP)
+yt-dlp>=2026.1                     # --clips video-clip archiving (needs ffmpeg on PATH)
+# Supadata stays as a paid fallback over plain HTTPS (requests).
 assemblyai>=0.30                   # ASR + speaker diarization fallback (audio-only)
 
 # --- Analysis ---
