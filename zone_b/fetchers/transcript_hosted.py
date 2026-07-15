@@ -1,6 +1,7 @@
-"""Hosted transcript fetch via Supadata — replaces the old Zone-A residential-IP
-caption hack. Supadata fetches from its own IP pool, so YouTube's datacenter-IP
-block never touches us: from Replit we just make one HTTPS call and get text back.
+"""Hosted transcript fetch via Supadata — paid fallback for the free in-process
+fetcher. Supadata fetches from its own IP pool, so YouTube's datacenter-IP block
+never touches us: we just make one HTTPS call and get text back. Useful if this
+machine is ever on a blocked network, or as a redundancy layer.
 
 Works for YouTube (and other platforms) and can transcribe videos that have no
 captions. NOTE: hosted transcript APIs do NOT do speaker diarization — output is

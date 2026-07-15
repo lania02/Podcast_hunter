@@ -1,13 +1,14 @@
 """Local-IP transcript fetcher — calls a colleague's local proxy server.
 
 Why this exists:
-  YouTube blocks caption scraping from cloud datacenter IPs (Replit runs on
-  Google Cloud). A residential/office IP is not blocked. This module lets a
-  colleague run `tools/local_transcript_server.py` on their laptop, and Replit
-  calls that proxy instead of Supadata.
+  YouTube blocks caption scraping from cloud datacenter IPs. A residential/office
+  IP is not blocked. If this pipeline ever runs somewhere blocked, a machine on a
+  clean IP can run `tools/local_transcript_server.py` and the pipeline calls that
+  proxy instead of fetching directly.
 
-  If that colleague is unavailable, set TRANSCRIPT_PROVIDER=supadata,local
-  so Supadata is tried first, with the local proxy as fallback, or vice versa.
+  Set TRANSCRIPT_PROVIDER=supadata,local to try Supadata first with the local
+  proxy as fallback, or vice versa. For a normal local run the default
+  `direct,supadata` chain never needs this module.
 
 Env vars:
   TRANSCRIPT_LOCAL_URL   base URL of the local proxy (default http://localhost:8765)

@@ -11,9 +11,8 @@ news monitoring tells you what already happened; a founder saying *"we're not in
 a rush to IPO, but our early employees want liquidity"* on a podcast can surface
 a supply signal **30–90 days earlier**.
 
-> **Deployment shape (current): local deployment** on this Windows machine —
-> the earlier Replit-hosted shape is retired (`.replit` / `replit.nix` are
-> legacy and unused). Roster = portfolio founders/execs. Needles = sourcing
+> **Deployment shape (current): local deployment** on this Windows machine
+> (the earlier hosted shape is retired). Roster = portfolio founders/execs. Needles = sourcing
 > signals only. Transcripts fetched **directly in-process**
 > (youtube-transcript-api, free — a residential IP is not blocked by YouTube),
 > with **Supadata** kept only as a paid fallback. Database = local SQLite
@@ -98,7 +97,7 @@ sentiment ─ per-senior filter (sector/company + min strength) ─ render ─ �
 
 ### Transcript strategy (local deployment)
 YouTube blocks caption scraping from **cloud datacenter IPs** by ASN — that was
-the whole reason the Replit era needed Supadata. Running locally on a
+the whole reason the earlier hosted shape needed Supadata. Running locally on a
 residential IP, `youtube-transcript-api` fetches captions **directly and for
 free** (`TRANSCRIPT_PROVIDER=direct,supadata` keeps Supadata as fallback).
 Trade-off: captions have no speaker diarization, so audio-only multi-speaker

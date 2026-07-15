@@ -4,19 +4,21 @@ Stages: discover -> dedup -> transcript -> speaker-align -> prefilter ->
         vector-dedup -> needle-extract -> sentiment -> per-senior filter ->
         render -> email.
 
-Company deployment (all on Replit, no personal PC):
-  * transcripts come from Supadata (hosted) so YouTube's datacenter-IP block
-    never touches us; AssemblyAI is the diarization fallback for audio-only.
-  * each senior gets an email filtered to their subscription (sector/company +
-    minimum signal strength). SQLite lives on the Reserved VM's persistent disk.
+Local deployment:
+  * transcripts are fetched in-process (youtube-transcript-api; free on a
+    residential IP), with Supadata as a paid fallback and AssemblyAI for
+    audio-only diarization.
+  * each brief is filtered per recipient (sector/company + minimum signal
+    strength) and delivered to Telegram (email kept as a fallback). SQLite
+    lives on local disk (data/guest_intel.db).
 
 Two modes:
   --dry-run   Run the funnel on data/fixtures/sample_transcript.json with the
               no-LLM extractor and PRINT one brief PER seeded recipient
               (shows the per-senior filtering). No keys needed.
 
-  (live)      Full path. Requires Replit Secrets (Supadata, AssemblyAI,
-              Anthropic, OpenAI, Resend).
+  (live)      Full path. Requires .env keys (Supadata, AssemblyAI,
+              AGNES/Anthropic, OpenAI, Telegram/Resend).
 
 Examples:
     python guest_pipeline.py --dry-run

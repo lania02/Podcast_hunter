@@ -1,8 +1,10 @@
-"""Local transcript proxy server — run this on your own laptop/desktop.
+"""Local transcript proxy server — optional fallback for blocked networks.
 
-A colleague with a residential/office IP runs this script so Replit can bypass
-YouTube's cloud-datacenter-IP block. Replit calls this server; this server
-fetches captions directly from YouTube using youtube-transcript-api.
+For a normal local run you don't need this: the pipeline fetches captions
+in-process (TRANSCRIPT_PROVIDER=direct). This server only matters if the
+pipeline ever runs on a blocked cloud IP — then a machine on a clean
+residential/office IP runs this script and the pipeline calls it as a proxy;
+this server fetches captions from YouTube using youtube-transcript-api.
 
 Quick start:
     pip install youtube-transcript-api flask
@@ -11,13 +13,13 @@ Quick start:
     # Optional: specify a port
     python tools/local_transcript_server.py --port 8765
 
-    # If Replit can't reach your LAN IP, expose via:
+    # If the pipeline host can't reach this machine's LAN IP, expose via:
     #   ngrok:     ngrok http 8765  -> set TRANSCRIPT_LOCAL_URL=https://xxxx.ngrok.io
     #   tailscale: just use your tailscale IP
 
-Then on the Replit side, in your Secrets:
+Then in the pipeline's .env:
     TRANSCRIPT_PROVIDER=local           (or "local,supadata" to fall back to Supadata)
-    TRANSCRIPT_LOCAL_URL=http://<your-ip>:8765
+    TRANSCRIPT_LOCAL_URL=http://<this-machine-ip>:8765
 
 Supported endpoints:
     GET /health                 — liveness check, returns {"status": "ok"}
@@ -25,7 +27,7 @@ Supported endpoints:
                                 — returns {"segments": [{"start": float, "text": str}]}
                                   or {"error": "message"} with HTTP 422/500
 
-Dependencies (local machine only, not needed on Replit):
+Dependencies:
     youtube-transcript-api>=0.6
     flask>=2.0
 """
@@ -98,9 +100,9 @@ if __name__ == "__main__":
     print(f"\n  Local transcript proxy running on http://{args.host}:{args.port}")
     print(f"  Health check:  http://localhost:{args.port}/health")
     print(f"  Test:          http://localhost:{args.port}/transcript?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ")
-    print(f"\n  On Replit, set Secrets:")
+    print(f"\n  In the pipeline's .env, set:")
     print(f"    TRANSCRIPT_PROVIDER  = local")
-    print(f"    TRANSCRIPT_LOCAL_URL = http://<your-ip>:{args.port}")
+    print(f"    TRANSCRIPT_LOCAL_URL = http://<this-machine-ip>:{args.port}")
     print()
 
     app.run(host=args.host, port=args.port)

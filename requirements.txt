@@ -18,8 +18,8 @@ openai>=1.0                        # embeddings only (text-embedding-3-small)
 sqlite-vec>=0.1                    # vector dedup store inside SQLite
 
 # --- Orchestration / output ---
-APScheduler>=3.10                  # daily batch poll (runs on the Reserved VM)
-python-dotenv>=1.0                 # local .env; on Replit, Secrets inject env vars
+APScheduler>=3.10                  # daily batch poll (or use Windows Task Scheduler)
+python-dotenv>=1.0                 # loads local .env into environment variables
 
 # --- Dev ---
 pytest>=8.0
