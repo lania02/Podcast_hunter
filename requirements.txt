@@ -16,6 +16,7 @@ assemblyai>=0.30                   # ASR + speaker diarization fallback (audio-o
 anthropic>=0.40                    # Claude (novelty pass, speaker alignment)
 openai>=1.0                        # embeddings only (text-embedding-3-small)
 sqlite-vec>=0.1                    # vector dedup store inside SQLite
+psycopg[binary]>=3.2               # PostgreSQL on Railway / optional locally
 
 # --- Orchestration / output ---
 APScheduler>=3.10                  # daily batch poll (or use Windows Task Scheduler)

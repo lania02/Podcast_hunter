@@ -29,6 +29,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import sys
 from datetime import datetime, timezone
@@ -146,7 +147,18 @@ def _distribute(
     for r in recipients:
         mine = founder_brief.filter_for_recipient(needles, r)
         if not founder_brief.eligible_needles(mine):
-            print(f"  · {r.name} <{r.email}>: no signals this period — skipped")
+            counts = Counter(
+                reason
+                for needle in needles
+                for reason in founder_brief.rejection_reasons(needle, r)
+            )
+            detail = "; ".join(
+                f"{reason} ({count})" for reason, count in counts.most_common()
+            )
+            suffix = f" [{detail}]" if detail else ""
+            print(
+                f"  · {r.name} <{r.email}>: no signals this period — skipped{suffix}"
+            )
             continue
         brief = founder_brief.render(
             mine,

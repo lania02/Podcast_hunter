@@ -19,7 +19,7 @@ import os
 from shared import dlp, prompts
 
 AGNES_BASE_URL = "https://apihub.agnes-ai.com/v1"
-DEFAULT_MODEL = "agnes-1.5-flash"
+DEFAULT_MODEL = "agnes-2.0-flash"
 
 
 def _llm_client(api_key: str | None = None):
@@ -38,7 +38,7 @@ def align(
     segments: list[dict],
     *,
     api_key: str | None = None,
-    model: str = DEFAULT_MODEL,
+    model: str | None = None,
 ) -> tuple[str | None, float]:
     """segments: diarized [{speaker, text, start}]. Returns (guest_label, confidence)."""
     by_speaker: dict[str, list[str]] = {}
@@ -71,7 +71,7 @@ def align(
 
     client = _llm_client(api_key)
     resp = client.chat.completions.create(
-        model=model,
+        model=model or os.environ.get("AGNES_MODEL", DEFAULT_MODEL),
         max_tokens=300,
         messages=[{"role": "user", "content": prompt}],
     )

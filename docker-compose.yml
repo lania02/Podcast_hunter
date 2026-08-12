@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: podcast_hunter
+      POSTGRES_USER: podcast_hunter
+      POSTGRES_PASSWORD: podcast_hunter_local
+    ports:
+      - "54329:5432"
+    volumes:
+      - podcast_hunter_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U podcast_hunter -d podcast_hunter"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  podcast_hunter_postgres:

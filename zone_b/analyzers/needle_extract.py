@@ -36,7 +36,8 @@ def _llm_client(api_key: str | None = None):
     from openai import OpenAI  # lazy; openai is already in requirements.txt
     key = api_key or os.environ.get("AGNES_API_KEY")
     if key:
-        return OpenAI(api_key=key, base_url=AGNES_BASE_URL), DEFAULT_MODEL
+        model = os.environ.get("AGNES_MODEL", DEFAULT_MODEL)
+        return OpenAI(api_key=key, base_url=AGNES_BASE_URL), model
     # fallback: standard Anthropic via openai-compatible shim is not available,
     # so raise a clear error rather than silently using wrong credentials.
     raise EnvironmentError(

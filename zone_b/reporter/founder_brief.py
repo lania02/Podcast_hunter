@@ -86,6 +86,34 @@ def _needle_strength(n: Needle) -> int:
     return best
 
 
+def rejection_reasons(n: Needle, r: Recipient | None = None) -> list[str]:
+    """Explain why a needle would not reach a recipient."""
+    reasons: list[str] = []
+    if r is not None:
+        floor = _STRENGTH_RANK.get(r.min_strength, 1)
+        if _needle_strength(n) < floor:
+            reasons.append("signal code/strength below recipient minimum")
+        if r.sectors or r.companies:
+            sec = sectors.sector_of(n.company)
+            if not ((sec and sec in r.sectors) or (n.company and n.company in r.companies)):
+                reasons.append("company/sector not subscribed")
+    if n.signal_class == "neither":
+        reasons.append("signal class is neither")
+    if n.is_public_already:
+        reasons.append("already public")
+    if not (n.supply_signal_type or n.demand_signal_type):
+        reasons.append("missing signal code")
+    if n.attribution_confidence < ATTRIBUTION_MIN:
+        reasons.append(
+            f"attribution {n.attribution_confidence:.0%} < {ATTRIBUTION_MIN:.0%}"
+        )
+    if n.novelty_score < 50:
+        reasons.append(f"novelty {n.novelty_score} < 50")
+    if n.tier1_relevance < 40:
+        reasons.append(f"relevance {n.tier1_relevance} < 40")
+    return reasons
+
+
 def filter_for_recipient(needles: list[Needle], r: Recipient) -> list[Needle]:
     """Keep only needles a given senior subscribed to: matching sector/company
     AND meeting their minimum signal strength. Empty sectors+companies = all."""

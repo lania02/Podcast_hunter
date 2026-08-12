@@ -6,6 +6,7 @@ Idempotent: re-running upserts seeds without duplicating rows.
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -71,16 +72,35 @@ def seed_recipients(conn) -> int:
     return n
 
 
-def main() -> None:
+def _table_empty(conn, table: str) -> bool:
+    row = conn.execute(f"SELECT COUNT(*) AS count FROM {table}").fetchone()
+    return (row["count"] if isinstance(row, dict) else row[0]) == 0
+
+
+def main(*, seed_if_empty: bool = False) -> None:
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env")
     conn = db.connect()
     db.init_schema(conn)
     vec_ok = db.try_load_vec(conn)
-    g = seed_guests(conn)
-    s = seed_shows(conn)
-    r = seed_recipients(conn)
-    print(f"schema ready | guests: {g} | shows: {s} | recipients: {r} | sqlite-vec: {'on' if vec_ok else 'off'}")
+    g = seed_guests(conn) if not seed_if_empty or _table_empty(conn, "guests") else 0
+    s = seed_shows(conn) if not seed_if_empty or _table_empty(conn, "known_shows") else 0
+    r = seed_recipients(conn) if not seed_if_empty or _table_empty(conn, "recipients") else 0
+    mode = "seeded-if-empty" if seed_if_empty else "seeded"
+    print(
+        f"schema ready ({mode}) | guests: {g} | shows: {s} | recipients: {r} "
+        f"| sqlite-vec: {'on' if vec_ok else 'off'}"
+    )
     conn.close()
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Initialize the application database")
+    parser.add_argument(
+        "--seed-if-empty",
+        action="store_true",
+        help="seed only empty config tables; safe before every scheduled job",
+    )
+    args = parser.parse_args()
+    main(seed_if_empty=args.seed_if_empty)

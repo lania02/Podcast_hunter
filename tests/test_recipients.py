@@ -53,3 +53,25 @@ def test_empty_subscription_means_all():
 
 def test_eligible_needles_public_helper():
     assert founder_brief.eligible_needles([ANDURIL]) == [ANDURIL]
+
+
+def test_rejection_reasons_explain_quality_gate():
+    weak = _n(
+        "OpenAI",
+        supply="moderate_supply:public_liquidity_commentary",
+        novelty_score=42,
+        tier1_relevance=35,
+    )
+    r = Recipient("all", "Everyone", "a@x.com", min_strength="weak")
+    assert founder_brief.rejection_reasons(weak, r) == [
+        "novelty 42 < 50",
+        "relevance 35 < 40",
+    ]
+
+
+def test_rejection_reasons_explain_unknown_signal_code():
+    unknown = _n("OpenAI", supply="supply:made-up-code")
+    r = Recipient("all", "Everyone", "a@x.com", min_strength="weak")
+    assert "signal code/strength below recipient minimum" in (
+        founder_brief.rejection_reasons(unknown, r)
+    )

@@ -64,6 +64,47 @@ python -m zone_b.fetchers.channel_scout -q "AI podcast interviews"
 python -m pytest -q          # 50 tests
 ```
 
+### Database modes
+
+Local development defaults to SQLite, so no database server is required:
+
+```bash
+python -m data.init_db
+python guest_pipeline.py --dry-run
+```
+
+Production uses PostgreSQL when `DATABASE_URL` is set. To run the same backend
+locally:
+
+```bash
+docker compose up -d db
+export DATABASE_URL=postgresql://podcast_hunter:podcast_hunter_local@localhost:54329/podcast_hunter
+python -m data.init_db --seed-if-empty
+python guest_pipeline.py --guest sam-altman --since 7 --max 1
+```
+
+Unset `DATABASE_URL` to return to local SQLite. The `--seed-if-empty` mode is
+safe for scheduled jobs: it creates the schema and seeds a fresh database, but
+does not overwrite configuration edited directly in PostgreSQL.
+
+### Railway cron deployment
+
+The repository includes a Python 3.11 `Dockerfile`, `railway.toml`, and a safe
+scheduled entry point at `tools/run_scheduled.py`. The default cron schedule is
+daily at `00:00 UTC`. Add a Railway PostgreSQL service, reference its
+`DATABASE_URL`, copy the required API variables from `.env`, and explicitly set:
+
+```dotenv
+TRANSCRIPT_PROVIDER=supadata
+AGNES_MODEL=agnes-2.0-flash
+SINCE_DAYS=1
+SEND_TELEGRAM=true
+SEND_EMAIL=false
+```
+
+Delivery defaults to off unless enabled. Keep `SEND_TELEGRAM=false` for the
+first production smoke run, then enable it after the logs show eligible needles.
+
 ### YouTube quota budget
 Weekly episode polling reads each approved channel's **RSS feed (0 quota)** and
 spends ~1 unit per 50 matched videos on the duration check — effectively free
