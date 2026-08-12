@@ -19,7 +19,7 @@ from shared import dlp, prompts, signal_map
 from shared.schemas import Needle
 
 AGNES_BASE_URL = "https://apihub.agnes-ai.com/v1"
-DEFAULT_MODEL = "agnes-1.5-flash"
+DEFAULT_MODEL = "agnes-2.0-flash"
 
 
 def _needle_id(appearance_id: str, text: str) -> str:
